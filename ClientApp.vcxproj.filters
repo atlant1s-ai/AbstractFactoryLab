@@ -2,10 +2,10 @@
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
     <Filter Include="Header Files">
-      <UniqueIdentifier>{8ea31c25-9d8f-49b5-9d7f-19468f01a038}</UniqueIdentifier>
+      <UniqueIdentifier>{8eaa3c4b-c9c8-491b-ab4e-2066d8d67c5e}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source Files">
-      <UniqueIdentifier>{7f8d558c-2d1c-4f5f-9a7c-10ae4b99826d}</UniqueIdentifier>
+      <UniqueIdentifier>{4e430734-aa95-46df-9abf-976d9bc3b41e}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>

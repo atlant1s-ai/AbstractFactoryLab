@@ -1,7 +1,7 @@
 # Альтернативна збірка (CLion / VS Code / командний рядок).
-# У Visual Studio простіше відкрити SingletonLab.sln.
+# У Visual Studio простіше відкрити AbstractFactoryLab.sln.
 cmake_minimum_required(VERSION 3.16)
-project(SingletonLab LANGUAGES CXX)
+project(AbstractFactoryLab LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -17,23 +17,11 @@ else()
     add_compile_options(-Wall -Wextra)
 endif()
 
-# ---- Бібліотека з Одинаками (DLL / .so) ----
-add_library(SingletonLib SHARED
-    SingletonLib/dllmain.cpp
-    SingletonLib/DbManager.cpp
-    SingletonLib/Logger.cpp
-    SingletonLib/DocumentSaver.cpp
-)
-target_include_directories(SingletonLib PUBLIC SingletonLib)
-target_compile_definitions(SingletonLib PRIVATE SINGLETONLIB_EXPORTS)
+# ---- Бібліотека з патерном (DLL / .so) ----
+add_library(FurnitureLib SHARED
+    dllmain.cpp Victorian.cpp Modern.cpp ArtDeco.cpp FactoryProvider.cpp)
+target_compile_definitions(FurnitureLib PRIVATE FURNITURELIB_EXPORTS)
 
-# ---- Консольний застосунок з кількох модулів ----
-add_executable(LanInventoryApp
-    LanInventoryApp/main.cpp
-    LanInventoryApp/InventoryModule.cpp
-    LanInventoryApp/ReportModule.cpp
-    LanInventoryApp/JournalModule.cpp
-    LanInventoryApp/SingletonCheck.cpp
-    LanInventoryApp/UiHelpers.cpp
-)
-target_link_libraries(LanInventoryApp PRIVATE SingletonLib)
+# ---- Клієнтський консольний застосунок ----
+add_executable(ClientApp main.cpp FurnitureShop.cpp)
+target_link_libraries(ClientApp PRIVATE FurnitureLib)

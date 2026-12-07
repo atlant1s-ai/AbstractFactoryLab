@@ -1,6 +1,6 @@
 // Сімейство "Модерн": конкретні продукти + конкретна фабрика.
 
-#include "FurnitureLib/FurnitureFactory.h"
+#include "FurnitureFactory.h"
 
 namespace Furniture {
 namespace {

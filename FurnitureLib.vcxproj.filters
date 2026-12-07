@@ -2,39 +2,36 @@
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
     <Filter Include="Header Files">
-      <UniqueIdentifier>{f40a79d2-5e05-4d74-a6d4-10781f2e0c96}</UniqueIdentifier>
+      <UniqueIdentifier>{c8ed3173-822a-4e78-b7be-7c13400d9580}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source Files">
-      <UniqueIdentifier>{e0ac1798-2ef7-4b94-94eb-b39a04a9eab7}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source Files\Families">
-      <UniqueIdentifier>{fd3f7b4b-8be0-4f7a-ae7c-a358c286e94b}</UniqueIdentifier>
+      <UniqueIdentifier>{3769e8d6-f780-4aa6-aff2-e556d264633c}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="include\FurnitureLib\Export.h">
+    <ClInclude Include="Export.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="include\FurnitureLib\Products.h">
+    <ClInclude Include="Products.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="include\FurnitureLib\FurnitureFactory.h">
+    <ClInclude Include="FurnitureFactory.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClCompile Include="src\dllmain.cpp">
+    <ClCompile Include="dllmain.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="src\FactoryProvider.cpp">
+    <ClCompile Include="Victorian.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="src\Victorian.cpp">
-      <Filter>Source Files\Families</Filter>
+    <ClCompile Include="Modern.cpp">
+      <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="src\Modern.cpp">
-      <Filter>Source Files\Families</Filter>
+    <ClCompile Include="ArtDeco.cpp">
+      <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="src\ArtDeco.cpp">
-      <Filter>Source Files\Families</Filter>
+    <ClCompile Include="FactoryProvider.cpp">
+      <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>
 </Project>

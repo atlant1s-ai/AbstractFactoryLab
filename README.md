@@ -1,123 +1,123 @@
-# Лабораторна робота: патерн «Одинак» (Singleton), C++, DLL
+# Лабораторна робота: патерн «Абстрактна фабрика» (C++, DLL)
 
-**Одинак** — породжувальний патерн, який гарантує, що клас має лише один
-екземпляр, і надає глобальну точку доступу до нього.
+**Абстрактна фабрика** — породжувальний патерн, який дає змогу створювати
+сімейства пов'язаних об'єктів, не прив'язуючись до конкретних класів
+створюваних об'єктів.
 
-**Індивідуальне завдання 24:** база даних комп'ютерів локальної мережі
-(опис апаратного забезпечення: процесор, ОЗП, накопичувач, ОС, IP-адреса, розміщення).
-
-Реалізовано всі три Одинаки:
-
-| Клас            | Призначення | Кого використовує |
-|-----------------|-------------|-------------------|
-| `DbManager`     | глобальна точка доступу до бази даних комп'ютерів | `Logger& logger_` |
-| `Logger`        | журнал усіх дій користувача та операцій з базою | `DocumentSaver& saver_` |
-| `DocumentSaver` | глобальна точка доступу до репозиторію документів (папка `documents/`) | — |
-
-```mermaid
-classDiagram
-    class DbManager {
-        -Logger& logger_
-        -DbManager()
-        +instance()$ DbManager&
-        +all() / find() / search()
-        +add() / update() / remove()
-    }
-    class Logger {
-        -DocumentSaver& saver_
-        -Logger()
-        +instance()$ Logger&
-        +info() / warning() / error()
-        +lastLines(n)
-    }
-    class DocumentSaver {
-        -DocumentSaver()
-        +instance()$ DocumentSaver&
-        +save() / append() / read() / list()
-    }
-    DbManager --> Logger : логує операції
-    Logger --> DocumentSaver : зберігає журнал
-```
+Приклад взято з книги «Занурення в патерни проектування»: магазин меблів.
+Є **сімейство продуктів** (Крісло, Диван, Журнальний столик) і кілька
+**варіацій** цього сімейства (Вікторіанський стиль, Модерн, Ар-деко).
+Клієнт має отримувати меблі одного стилю і не знати, які саме класи створюються.
 
 ## Структура рішення
 
+Усі файли лежать в одній папці, але це **два окремі проєкти** Visual Studio:
+бібліотека DLL і консольний застосунок.
+
+| Проєкт | Файли |
+|--------|-------|
+| `AbstractFactoryLab.sln` | рішення, яке об'єднує обидва проєкти — відкривати у Visual Studio 2022 |
+| **FurnitureLib** (DLL, класи патерну) — `FurnitureLib.vcxproj` | `Export.h` — макрос FURNITURE_API (dllexport / dllimport)<br>`Products.h` — абстрактні продукти IChair, ISofa, ICoffeeTable<br>`FurnitureFactory.h` — абстрактна фабрика + 3 конкретні фабрики<br>`Victorian.cpp`, `Modern.cpp`, `ArtDeco.cpp` — продукти і фабрика кожного стилю<br>`FactoryProvider.cpp` — CreateFurnitureFactory(style)<br>`dllmain.cpp` — точка входу DLL |
+| **ClientApp** (консоль, використовує DLL) — `ClientApp.vcxproj` | `FurnitureShop.h/.cpp` — клієнт, працює лише з інтерфейсами<br>`main.cpp` — вибір стилю і запуск |
+| — | `CMakeLists.txt` — альтернативна збірка |
+
+## Відповідність елементам патерну
+
+| Роль у патерні          | Клас у проєкті |
+|-------------------------|----------------|
+| Абстрактні продукти     | `IChair`, `ISofa`, `ICoffeeTable` |
+| Конкретні продукти      | `VictorianChair`, `ModernSofa`, `ArtDecoCoffeeTable` … (9 класів) |
+| Абстрактна фабрика      | `IFurnitureFactory` |
+| Конкретні фабрики       | `VictorianFurnitureFactory`, `ModernFurnitureFactory`, `ArtDecoFurnitureFactory` |
+| Клієнт                  | `FurnitureShop` |
+
+```mermaid
+classDiagram
+    class IFurnitureFactory {
+        <<interface>>
+        +createChair() IChair
+        +createSofa() ISofa
+        +createCoffeeTable() ICoffeeTable
+    }
+    class VictorianFurnitureFactory
+    class ModernFurnitureFactory
+    class ArtDecoFurnitureFactory
+    IFurnitureFactory <|.. VictorianFurnitureFactory
+    IFurnitureFactory <|.. ModernFurnitureFactory
+    IFurnitureFactory <|.. ArtDecoFurnitureFactory
+
+    class IChair { <<interface>> }
+    class ISofa { <<interface>> }
+    class ICoffeeTable { <<interface>> }
+    IChair <|.. VictorianChair
+    IChair <|.. ModernChair
+    IChair <|.. ArtDecoChair
+    ISofa <|.. VictorianSofa
+    ISofa <|.. ModernSofa
+    ISofa <|.. ArtDecoSofa
+    ICoffeeTable <|.. VictorianCoffeeTable
+    ICoffeeTable <|.. ModernCoffeeTable
+    ICoffeeTable <|.. ArtDecoCoffeeTable
+
+    class FurnitureShop {
+        -factory : IFurnitureFactory
+        +assembleSet()
+        +showSet()
+    }
+    FurnitureShop --> IFurnitureFactory
 ```
-SingletonLab/
-├── SingletonLab.sln                ← відкривати у Visual Studio 2022
-├── SingletonLib/                   ← ПРОЄКТ DLL (класи-Одинаки)
-│   ├── Export.h                    ← макрос SINGLETON_API (dllexport / dllimport)
-│   ├── Computer.h                  ← запис бази: комп'ютер і його обладнання
-│   ├── DbManager.h / .cpp          ← Одинак №1: база даних
-│   ├── DocumentSaver.h / .cpp      ← Одинак №2: репозиторій документів
-│   ├── Logger.h / .cpp             ← Одинак №3: журнал дій
-│   ├── TimeUtils.h                 ← дата/час для журналу
-│   └── dllmain.cpp
-├── LanInventoryApp/                ← ЗАСТОСУНОК З КІЛЬКОХ МОДУЛІВ
-│   ├── main.cpp                    ← головне меню
-│   ├── InventoryModule.cpp         ← модуль «Комп'ютери мережі» (CRUD, пошук)
-│   ├── ReportModule.cpp            ← модуль «Звіти» (статистика, звіт у документ)
-│   ├── JournalModule.cpp           ← модуль «Журнал дій»
-│   ├── SingletonCheck.cpp          ← перевірка: адреси екземплярів у всіх модулях
-│   ├── Modules.h
-│   └── UiHelpers.h / .cpp          ← ввід, таблиці, кирилиця в консолі
-└── CMakeLists.txt                  ← альтернативна збірка
+
+Важливі моменти:
+
+* Конкретні продукти оголошені в **анонімному просторі імен** усередині `.cpp`
+  файлів DLL — клієнт фізично не може їх створити напряму, лише через фабрику.
+* `FurnitureShop` не містить жодної згадки про конкретні стилі. Щоб додати
+  новий стиль (наприклад, «Скандинавський»), достатньо дописати новий `.cpp`
+  у DLL з трьома продуктами та фабрикою — код клієнта не змінюється.
+* Фабрика гарантує сумісність продуктів: `ISofa::placeNextTo(const IChair&)`
+  завжди отримує крісло того самого стилю.
+
+## Як запустити (Visual Studio 2022)
+
+1. Відкрити `AbstractFactoryLab.sln`.
+2. Переконатися, що **ClientApp** — запускаємий проєкт
+   (ПКМ → *Set as Startup Project*; зазвичай уже вибрано).
+3. `Ctrl+F5`. Visual Studio спочатку збере `FurnitureLib.dll`, потім `ClientApp.exe`.
+
+Обидва файли потрапляють у одну папку `bin\x64\Debug\` (або `Release`),
+тому exe знаходить DLL без додаткових налаштувань.
+
+> Якщо у вас Visual Studio 2019, при відкритті погодьтеся на
+> *Retarget Projects* (або змініть Platform Toolset на v142 у властивостях).
+
+Можна також запускати з аргументом: `ClientApp.exe 4` — одразу показати всі стилі.
+
+## Як така DLL створюється «з нуля» (для звіту)
+
+Аналог кроків зі статті metanit для C#, але для C++:
+
+1. *File → New → Project* → шаблон **Dynamic-Link Library (DLL)** (C++) →
+   назва `FurnitureLib`. Це аналог «Class Library» у C#.
+2. Додати заголовки та `.cpp` з класами патерну. Класи, які мають бути
+   доступні ззовні, позначити макросом `FURNITURE_API`
+   (`__declspec(dllexport)` при збірці DLL — визначено `FURNITURELIB_EXPORTS`
+   у *Properties → C/C++ → Preprocessor*).
+3. У рішення додати проєкт **Console App** (`ClientApp`).
+4. У `ClientApp`: ПКМ → *Add → Reference…* → поставити галочку на `FurnitureLib`
+   (аналог «Add Reference» у C#; VS автоматично підключить `FurnitureLib.lib`).
+5. Якщо проєкти лежать у різних папках: у `ClientApp` → *Properties → C/C++ →
+   Additional Include Directories* додати папку з заголовками бібліотеки
+   (тут обидва проєкти в одній папці, тому це не потрібно).
+6. `#include "FurnitureFactory.h"` і користуватися фабриками.
+
+Різниця з C#: у C++ DLL разом із нею створюється **import library** (`.lib`),
+з якою лінкується exe, а заголовки (`.h`) відіграють роль опису інтерфейсу
+бібліотеки (у C# цю інформацію містять метадані самої збірки).
+
+## Збірка через CMake (не обов'язково)
+
+```bash
+cmake -S . -B build
+cmake --build build
+./build/bin/ClientApp
 ```
-
-## Як реалізовано Одинака
-
-```cpp
-class SINGLETON_API Logger {
-public:
-    static Logger& instance();                    // глобальна точка доступу
-    Logger(const Logger&) = delete;               // копіювати заборонено
-    Logger& operator=(const Logger&) = delete;
-private:
-    Logger();                                     // створити ззовні неможливо
-    ~Logger();
-    DocumentSaver& saver_;                        // посилання на інший Одинак
-};
-
-// Logger.cpp (всередині DLL)
-Logger& Logger::instance() {
-    static Logger instance;   // створюється один раз, при першому виклику
-    return instance;          // потокобезпечно з C++11 ("Singleton Мейєрса")
-}
-
-Logger::Logger() : saver_(DocumentSaver::instance()) { ... }
-```
-
-* Конструктор закритий, копіювання заборонене — інший екземпляр створити не можна.
-* `instance()` **визначений у .cpp файлі DLL**, а не в заголовку. Якби він був
-  inline у заголовку, то DLL і exe могли б мати кожен свою статичну змінну,
-  тобто **два** «Одинаки». Так екземпляр один на весь процес.
-* Зв'язки зроблені посиланнями, які заповнюються в конструкторі:
-  `DbManager` → `Logger::instance()`, `Logger` → `DocumentSaver::instance()`.
-  Тому при першому зверненні до `DbManager` по ланцюжку створюються всі три об'єкти.
-* Статичні об'єкти знищуються у зворотному порядку, тому `Logger` у деструкторі
-  ще може записати «Сеанс завершено» через `DocumentSaver`.
-* `DocumentSaver` сам нічого не логує — інакше вийшов би цикл Logger ↔ DocumentSaver.
-
-## Кілька модулів — один екземпляр
-
-Кожен модуль (`InventoryModule.cpp`, `ReportModule.cpp`, `JournalModule.cpp`,
-`main.cpp`) **сам** викликає `DbManager::instance()`, `Logger::instance()`,
-`DocumentSaver::instance()`. Пункт меню **4 — «Перевірка»** виводить адреси
-отриманих об'єктів з кожного модуля, а також адреси, на які посилаються
-`DbManager::logger_` та `Logger::saver_`. Усі вони однакові, а лічильник
-показує, що конструктор кожного класу викликався рівно 1 раз.
-
-## Що зберігається на диску
-
-Файли з'являються поруч з exe (`bin\x64\Debug\`):
-
-* `lan_computers.db` — база даних комп'ютерів (при першому запуску заповнюється
-  прикладами; зберігається після кожної зміни);
-* `documents\journal.log` — журнал усіх дій користувача (пише Logger через DocumentSaver);
-* `documents\report_*.txt` — звіти про обладнання (модуль «Звіти»).
-
-## Запуск
-
-1. Відкрити `SingletonLab.sln` у Visual Studio 2022.
-2. `Ctrl+F5` — збереться `SingletonLib.dll`, потім `LanInventoryApp.exe`.
-
-> Visual Studio 2019: при відкритті погодьтеся на *Retarget Projects*.

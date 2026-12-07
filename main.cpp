@@ -1,55 +1,100 @@
-// Облік комп'ютерів локальної мережі (індивідуальне завдання 24).
-// Демонстрація патерну Одинак: DbManager, Logger, DocumentSaver знаходяться
-// в бібліотеці SingletonLib.dll, а програма складається з кількох модулів,
-// кожен з яких користується тими самими екземплярами.
+// Консольний застосунок, який використовує бібліотеку FurnitureLib.dll.
+// Конфігурація (вибір стилю) відбувається тут, а вся решта коду
+// працює з абстрактною фабрикою.
 
+#include <cstdlib>
 #include <iostream>
+#include <limits>
+#include <memory>
+#include <string>
 
-#include "DbManager.h"
-#include "DocumentSaver.h"
-#include "Logger.h"
-#include "Modules.h"
-#include "UiHelpers.h"
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#endif
 
-using namespace Lan;
+#include "FurnitureFactory.h"
 
-static const char* kSrc = "Головне меню";
+#include "FurnitureShop.h"
 
-int main()
+using Furniture::FurnitureStyle;
+
+static void runWithStyle(FurnitureStyle style)
 {
-    setupConsole();
+    // 1. Отримуємо конкретну фабрику з DLL (тип відомий лише тут).
+    std::unique_ptr<Furniture::IFurnitureFactory> factory =
+        Furniture::CreateFurnitureFactory(style);
 
-    Logger& log = Logger::instance();
-    log.info(kSrc, "Програму запущено");
+    // 2. Передаємо її клієнту як абстрактну фабрику.
+    FurnitureShop shop(*factory);
+    shop.assembleSet();
+    shop.showSet();
+}
 
-    DbManager& db = DbManager::instance();
-    std::cout << "=========== Облік комп'ютерів локальної мережі ===========\n"
-              << "Патерн \"Одинак\": DbManager, Logger, DocumentSaver (SingletonLib.dll)\n"
-              << "База даних: " << db.databasePath() << " (записів: " << db.count() << ")\n"
-              << "Документи:  " << DocumentSaver::instance().rootPath() << '\n';
+static void runAll()
+{
+    runWithStyle(FurnitureStyle::Victorian);
+    runWithStyle(FurnitureStyle::Modern);
+    runWithStyle(FurnitureStyle::ArtDeco);
+}
 
-    while (!inputEnded()) {
-        std::cout << "\nГоловне меню:\n"
-                  << "  1 - Комп'ютери мережі (база даних)\n"
-                  << "  2 - Звіти\n"
-                  << "  3 - Журнал дій користувача\n"
-                  << "  4 - Перевірка: єдиний екземпляр класів\n"
-                  << "  0 - Вихід\n";
-        const std::string choice = input("> ");
-        if (choice == "0" || inputEnded()) break;
+static bool runChoice(int choice)
+{
+    switch (choice) {
+    case 1: runWithStyle(FurnitureStyle::Victorian); return true;
+    case 2: runWithStyle(FurnitureStyle::Modern);    return true;
+    case 3: runWithStyle(FurnitureStyle::ArtDeco);   return true;
+    case 4: runAll();                                return true;
+    default: return false;
+    }
+}
 
-        log.info(kSrc, "Користувач обрав пункт " + choice);
-        if      (choice == "1") runInventoryModule();
-        else if (choice == "2") runReportModule();
-        else if (choice == "3") runJournalModule();
-        else if (choice == "4") runSingletonCheck();
-        else {
-            std::cout << "Немає такого пункту меню.\n";
-            log.warning(kSrc, "Невідомий пункт меню: " + choice);
+int main(int argc, char* argv[])
+{
+#ifdef _WIN32
+    // Щоб українські літери коректно відображались у консолі Windows.
+    SetConsoleOutputCP(CP_UTF8);
+    SetConsoleCP(CP_UTF8);
+#endif
+
+    std::cout << "Лабораторна робота: патерн \"Абстрактна фабрика\"\n"
+              << "Класи патерну знаходяться в окремій бібліотеці FurnitureLib (DLL)\n\n";
+
+    // Неінтерактивний режим: ClientApp.exe 1|2|3|4
+    if (argc > 1) {
+        if (!runChoice(std::atoi(argv[1]))) {
+            std::cout << "Невірний аргумент. Використання: ClientApp [1-4]\n";
+            return 1;
+        }
+        return 0;
+    }
+
+    while (true) {
+        std::cout << "Оберіть стиль меблів:\n"
+                  << "  1 - Вікторіанський\n"
+                  << "  2 - Модерн\n"
+                  << "  3 - Ар-деко\n"
+                  << "  4 - Показати всі\n"
+                  << "  0 - Вихід\n"
+                  << "> ";
+
+        int choice = -1;
+        if (!(std::cin >> choice)) {
+            if (std::cin.eof()) break;
+            std::cin.clear();
+            std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+            std::cout << "Введіть число від 0 до 4.\n\n";
+            continue;
+        }
+
+        if (choice == 0) break;
+
+        std::cout << '\n';
+        if (!runChoice(choice)) {
+            std::cout << "Немає такого пункту меню.\n\n";
         }
     }
 
-    log.info(kSrc, "Користувач завершив роботу програми");
     std::cout << "До побачення!\n";
     return 0;
 }

@@ -1,7 +1,7 @@
 // Сімейство "Вікторіанський стиль": конкретні продукти + конкретна фабрика.
 // Класи продуктів у анонімному просторі імен — ззовні DLL їх не видно.
 
-#include "FurnitureLib/FurnitureFactory.h"
+#include "FurnitureFactory.h"
 
 namespace Furniture {
 namespace {

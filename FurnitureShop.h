@@ -2,7 +2,7 @@
 
 #include <memory>
 
-#include <FurnitureLib/FurnitureFactory.h>
+#include "FurnitureFactory.h"
 
 // =====================================================================
 //  КЛІЄНТ

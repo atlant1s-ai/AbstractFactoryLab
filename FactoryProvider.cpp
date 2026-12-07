@@ -1,6 +1,6 @@
 // Єдине місце в програмі, де вирішується, яку конкретну фабрику створити.
 
-#include "FurnitureLib/FurnitureFactory.h"
+#include "FurnitureFactory.h"
 
 #include <stdexcept>
 

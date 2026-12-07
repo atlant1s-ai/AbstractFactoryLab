@@ -1,7 +1,7 @@
 # Альтернативна збірка (CLion / VS Code / командний рядок).
-# У Visual Studio простіше відкрити FactoryMethodLab.sln.
+# У Visual Studio простіше відкрити SingletonLab.sln.
 cmake_minimum_required(VERSION 3.16)
-project(FactoryMethodLab LANGUAGES CXX)
+project(SingletonLab LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -17,21 +17,23 @@ else()
     add_compile_options(-Wall -Wextra)
 endif()
 
-# ---- Бібліотека з патерном (DLL / .so) ----
-add_library(NotificationLib SHARED
-    NotificationLib/dllmain.cpp
-    NotificationLib/NotificationSender.cpp
-    NotificationLib/EmailNotification.cpp
-    NotificationLib/SmsNotification.cpp
-    NotificationLib/PushNotification.cpp
-    NotificationLib/MessengerNotification.cpp
+# ---- Бібліотека з Одинаками (DLL / .so) ----
+add_library(SingletonLib SHARED
+    SingletonLib/dllmain.cpp
+    SingletonLib/DbManager.cpp
+    SingletonLib/Logger.cpp
+    SingletonLib/DocumentSaver.cpp
 )
-target_include_directories(NotificationLib PUBLIC NotificationLib)
-target_compile_definitions(NotificationLib PRIVATE NOTIFICATIONLIB_EXPORTS)
+target_include_directories(SingletonLib PUBLIC SingletonLib)
+target_compile_definitions(SingletonLib PRIVATE SINGLETONLIB_EXPORTS)
 
-# ---- Консольний застосунок ----
-add_executable(NotificationApp
-    NotificationApp/main.cpp
-    NotificationApp/ConsoleIO.cpp
+# ---- Консольний застосунок з кількох модулів ----
+add_executable(LanInventoryApp
+    LanInventoryApp/main.cpp
+    LanInventoryApp/InventoryModule.cpp
+    LanInventoryApp/ReportModule.cpp
+    LanInventoryApp/JournalModule.cpp
+    LanInventoryApp/SingletonCheck.cpp
+    LanInventoryApp/UiHelpers.cpp
 )
-target_link_libraries(NotificationApp PRIVATE NotificationLib)
+target_link_libraries(LanInventoryApp PRIVATE SingletonLib)

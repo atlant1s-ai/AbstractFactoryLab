@@ -1,108 +1,123 @@
-# Лабораторна робота: патерн «Фабричний метод» (C++, DLL)
+# Лабораторна робота: патерн «Одинак» (Singleton), C++, DLL
 
-**Варіант 24.** Система формує повідомлення для користувачів у вигляді
-електронного листа, SMS, push-сповіщення або повідомлення в месенджері.
-Користувач обирає спосіб надсилання, а програма показує процес формування
-та відправлення повідомлення.
+**Одинак** — породжувальний патерн, який гарантує, що клас має лише один
+екземпляр, і надає глобальну точку доступу до нього.
 
-**Фабричний метод** — породжувальний патерн, який визначає загальний
-інтерфейс для створення об'єктів у суперкласі, дозволяючи підкласам
-змінювати тип створюваних об'єктів.
+**Індивідуальне завдання 24:** база даних комп'ютерів локальної мережі
+(опис апаратного забезпечення: процесор, ОЗП, накопичувач, ОС, IP-адреса, розміщення).
+
+Реалізовано всі три Одинаки:
+
+| Клас            | Призначення | Кого використовує |
+|-----------------|-------------|-------------------|
+| `DbManager`     | глобальна точка доступу до бази даних комп'ютерів | `Logger& logger_` |
+| `Logger`        | журнал усіх дій користувача та операцій з базою | `DocumentSaver& saver_` |
+| `DocumentSaver` | глобальна точка доступу до репозиторію документів (папка `documents/`) | — |
+
+```mermaid
+classDiagram
+    class DbManager {
+        -Logger& logger_
+        -DbManager()
+        +instance()$ DbManager&
+        +all() / find() / search()
+        +add() / update() / remove()
+    }
+    class Logger {
+        -DocumentSaver& saver_
+        -Logger()
+        +instance()$ Logger&
+        +info() / warning() / error()
+        +lastLines(n)
+    }
+    class DocumentSaver {
+        -DocumentSaver()
+        +instance()$ DocumentSaver&
+        +save() / append() / read() / list()
+    }
+    DbManager --> Logger : логує операції
+    Logger --> DocumentSaver : зберігає журнал
+```
 
 ## Структура рішення
 
 ```
-FactoryMethodLab/
-├── FactoryMethodLab.sln            ← відкривати у Visual Studio 2022
-├── NotificationLib/                ← ПРОЄКТ DLL (класи патерну)
-│   ├── Export.h                    ← макрос NOTIFY_API (dllexport / dllimport)
-│   ├── Message.h                   ← Message, ChannelInfo, DeliveryReport
-│   ├── Notification.h              ← ПРОДУКТ: інтерфейс INotification
-│   ├── NotificationSender.h        ← ТВОРЕЦЬ + 4 конкретні творці
-│   ├── NotificationSender.cpp      ← бізнес-логіка send()
-│   ├── EmailNotification.cpp       ← лист + EmailSender::createNotification()
-│   ├── SmsNotification.cpp         ← SMS + SmsSender::createNotification()
-│   ├── PushNotification.cpp        ← push + PushSender::createNotification()
-│   ├── MessengerNotification.cpp   ← месенджер + MessengerSender::createNotification()
-│   ├── TextUtils.h                 ← допоміжні функції для UTF-8 тексту
-│   └── dllmain.cpp                 ← точка входу DLL
-├── NotificationApp/                ← КОНСОЛЬНИЙ ЗАСТОСУНОК (використовує DLL)
-│   ├── main.cpp                    ← меню, вибір творця, показ процесу
-│   └── ConsoleIO.h/.cpp            ← ввід/вивід кирилиці в консолі Windows
+SingletonLab/
+├── SingletonLab.sln                ← відкривати у Visual Studio 2022
+├── SingletonLib/                   ← ПРОЄКТ DLL (класи-Одинаки)
+│   ├── Export.h                    ← макрос SINGLETON_API (dllexport / dllimport)
+│   ├── Computer.h                  ← запис бази: комп'ютер і його обладнання
+│   ├── DbManager.h / .cpp          ← Одинак №1: база даних
+│   ├── DocumentSaver.h / .cpp      ← Одинак №2: репозиторій документів
+│   ├── Logger.h / .cpp             ← Одинак №3: журнал дій
+│   ├── TimeUtils.h                 ← дата/час для журналу
+│   └── dllmain.cpp
+├── LanInventoryApp/                ← ЗАСТОСУНОК З КІЛЬКОХ МОДУЛІВ
+│   ├── main.cpp                    ← головне меню
+│   ├── InventoryModule.cpp         ← модуль «Комп'ютери мережі» (CRUD, пошук)
+│   ├── ReportModule.cpp            ← модуль «Звіти» (статистика, звіт у документ)
+│   ├── JournalModule.cpp           ← модуль «Журнал дій»
+│   ├── SingletonCheck.cpp          ← перевірка: адреси екземплярів у всіх модулях
+│   ├── Modules.h
+│   └── UiHelpers.h / .cpp          ← ввід, таблиці, кирилиця в консолі
 └── CMakeLists.txt                  ← альтернативна збірка
 ```
 
-## Відповідність елементам патерну
+## Як реалізовано Одинака
 
-| Роль у патерні     | Клас у проєкті |
-|--------------------|----------------|
-| Продукт            | `INotification` |
-| Конкретні продукти | `EmailNotification`, `SmsNotification`, `PushNotification`, `MessengerNotification` |
-| Творець            | `NotificationSender` (метод `send()` + фабричний метод `createNotification()`) |
-| Конкретні творці   | `EmailSender`, `SmsSender`, `PushSender`, `MessengerSender` |
-| Клієнт             | `main.cpp` (функція `notifyUser()` працює з базовим `NotificationSender`) |
+```cpp
+class SINGLETON_API Logger {
+public:
+    static Logger& instance();                    // глобальна точка доступу
+    Logger(const Logger&) = delete;               // копіювати заборонено
+    Logger& operator=(const Logger&) = delete;
+private:
+    Logger();                                     // створити ззовні неможливо
+    ~Logger();
+    DocumentSaver& saver_;                        // посилання на інший Одинак
+};
 
-```mermaid
-classDiagram
-    class INotification {
-        <<interface>>
-        +channelName()
-        +validateRecipient(recipient)
-        +format(message, recipient)
-        +transmit(recipient, payload)
-    }
-    INotification <|.. EmailNotification
-    INotification <|.. SmsNotification
-    INotification <|.. PushNotification
-    INotification <|.. MessengerNotification
+// Logger.cpp (всередині DLL)
+Logger& Logger::instance() {
+    static Logger instance;   // створюється один раз, при першому виклику
+    return instance;          // потокобезпечно з C++11 ("Singleton Мейєрса")
+}
 
-    class NotificationSender {
-        <<abstract>>
-        +send(message, recipient) DeliveryReport
-        #createNotification()* INotification
-    }
-    NotificationSender <|-- EmailSender
-    NotificationSender <|-- SmsSender
-    NotificationSender <|-- PushSender
-    NotificationSender <|-- MessengerSender
-    NotificationSender ..> INotification : створює
+Logger::Logger() : saver_(DocumentSaver::instance()) { ... }
 ```
 
-### Як це працює
+* Конструктор закритий, копіювання заборонене — інший екземпляр створити не можна.
+* `instance()` **визначений у .cpp файлі DLL**, а не в заголовку. Якби він був
+  inline у заголовку, то DLL і exe могли б мати кожен свою статичну змінну,
+  тобто **два** «Одинаки». Так екземпляр один на весь процес.
+* Зв'язки зроблені посиланнями, які заповнюються в конструкторі:
+  `DbManager` → `Logger::instance()`, `Logger` → `DocumentSaver::instance()`.
+  Тому при першому зверненні до `DbManager` по ланцюжку створюються всі три об'єкти.
+* Статичні об'єкти знищуються у зворотному порядку, тому `Logger` у деструкторі
+  ще може записати «Сеанс завершено» через `DocumentSaver`.
+* `DocumentSaver` сам нічого не логує — інакше вийшов би цикл Logger ↔ DocumentSaver.
 
-`NotificationSender::send()` — однаковий для всіх каналів процес:
+## Кілька модулів — один екземпляр
 
-1. викликає **фабричний метод** `createNotification()`;
-2. перевіряє отримувача (`validateRecipient`);
-3. формує повідомлення (`format`);
-4. відправляє його (`transmit`).
+Кожен модуль (`InventoryModule.cpp`, `ReportModule.cpp`, `JournalModule.cpp`,
+`main.cpp`) **сам** викликає `DbManager::instance()`, `Logger::instance()`,
+`DocumentSaver::instance()`. Пункт меню **4 — «Перевірка»** виводить адреси
+отриманих об'єктів з кожного модуля, а також адреси, на які посилаються
+`DbManager::logger_` та `Logger::saver_`. Усі вони однакові, а лічильник
+показує, що конструктор кожного класу викликався рівно 1 раз.
 
-Базовий клас не знає, яке саме повідомлення створюється. Це вирішує
-підклас-творець: `EmailSender` повертає `EmailNotification`, `SmsSender`
-повертає `SmsNotification` і т. д. Кожен продукт формує і відправляє
-повідомлення по-своєму:
+## Що зберігається на диску
 
-* **Email** — заголовки From/To/Subject, вітання та підпис; імітація SMTP-сесії.
-* **SMS** — короткий текст без форматування; рахує символи і кількість SMS
-  (кирилиця кодується в UCS-2, тож в одну SMS влазить 70 символів).
-* **Push** — JSON-пакет, текст обрізається до 100 символів.
-* **Месенджер** — розмітка Markdown, відправка через Bot API.
+Файли з'являються поруч з exe (`bin\x64\Debug\`):
 
-Конкретні продукти оголошені в анонімному просторі імен усередині `.cpp`
-файлів DLL — клієнт не може створити їх напряму. Щоб додати новий канал
-(наприклад, Viber), достатньо дописати один `.cpp` з новим продуктом і
-творцем; метод `send()` і клієнтський код `notifyUser()` не змінюються.
+* `lan_computers.db` — база даних комп'ютерів (при першому запуску заповнюється
+  прикладами; зберігається після кожної зміни);
+* `documents\journal.log` — журнал усіх дій користувача (пише Logger через DocumentSaver);
+* `documents\report_*.txt` — звіти про обладнання (модуль «Звіти»).
 
-## Запуск (Visual Studio 2022)
+## Запуск
 
-1. Відкрити `FactoryMethodLab.sln`.
-2. `Ctrl+F5` — спочатку збереться `NotificationLib.dll`, потім `NotificationApp.exe`
-   (обидва в `bin\x64\Debug\`).
-3. Обрати спосіб надсилання (1–4), ввести отримувача, тему й текст
-   (або просто натискати Enter — підставляться приклади).
-   Пункт **5** відправляє приклад усіма чотирма способами.
-
-Якщо ввести неправильного отримувача (наприклад, номер без `+380`),
-програма покаже, на якому кроці і чому відправлення не вдалось.
+1. Відкрити `SingletonLab.sln` у Visual Studio 2022.
+2. `Ctrl+F5` — збереться `SingletonLib.dll`, потім `LanInventoryApp.exe`.
 
 > Visual Studio 2019: при відкритті погодьтеся на *Retarget Projects*.

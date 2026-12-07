@@ -1,98 +1,146 @@
-// Консольний застосунок, який використовує бібліотеку FurnitureLib.dll.
-// Конфігурація (вибір стилю) відбувається тут, а вся решта коду
-// працює з абстрактною фабрикою.
+// Консольний застосунок, який використовує бібліотеку NotificationLib.dll.
+// Варіант 24: повідомлення електронною поштою, SMS, push або в месенджері.
+//
+// Використання:
+//   NotificationApp.exe            — інтерактивне меню
+//   NotificationApp.exe demo       — відправити приклад усіма каналами
 
-#include <cstdlib>
 #include <iostream>
-#include <limits>
 #include <memory>
 #include <string>
 
-#ifdef _WIN32
-#define WIN32_LEAN_AND_MEAN
-#include <windows.h>
-#endif
+#include "NotificationSender.h"
+#include "ConsoleIO.h"
 
-#include <FurnitureLib/FurnitureFactory.h>
+using namespace Notify;
 
-#include "FurnitureShop.h"
-
-using Furniture::FurnitureStyle;
-
-static void runWithStyle(FurnitureStyle style)
-{
-    // 1. Отримуємо конкретну фабрику з DLL (тип відомий лише тут).
-    std::unique_ptr<Furniture::IFurnitureFactory> factory =
-        Furniture::CreateFurnitureFactory(style);
-
-    // 2. Передаємо її клієнту як абстрактну фабрику.
-    FurnitureShop shop(*factory);
-    shop.assembleSet();
-    shop.showSet();
-}
-
-static void runAll()
-{
-    runWithStyle(FurnitureStyle::Victorian);
-    runWithStyle(FurnitureStyle::Modern);
-    runWithStyle(FurnitureStyle::ArtDeco);
-}
-
-static bool runChoice(int choice)
+// ---------------------------------------------------------------------
+// Єдине місце, де клієнт знає про конкретних творців.
+// Далі програма працює лише з базовим класом NotificationSender.
+// ---------------------------------------------------------------------
+static std::unique_ptr<NotificationSender> createSender(int choice)
 {
     switch (choice) {
-    case 1: runWithStyle(FurnitureStyle::Victorian); return true;
-    case 2: runWithStyle(FurnitureStyle::Modern);    return true;
-    case 3: runWithStyle(FurnitureStyle::ArtDeco);   return true;
-    case 4: runAll();                                return true;
-    default: return false;
+    case 1: return std::make_unique<EmailSender>();
+    case 2: return std::make_unique<SmsSender>();
+    case 3: return std::make_unique<PushSender>();
+    case 4: return std::make_unique<MessengerSender>();
+    default: return nullptr;
+    }
+}
+
+static const Message kDefaultMessage{
+    "Notify Lab",
+    "Нагадування про оплату",
+    "Ваш рахунок №1024 на суму 450 грн очікує на оплату до 15 грудня."
+};
+
+static void printPayload(const std::string& payload)
+{
+    std::cout << "      +------------------------------------------------------------\n";
+    std::size_t start = 0;
+    while (true) {
+        const std::size_t end = payload.find('\n', start);
+        std::cout << "      | " << payload.substr(start, end - start) << '\n';
+        if (end == std::string::npos) break;
+        start = end + 1;
+    }
+    std::cout << "      +------------------------------------------------------------\n";
+}
+
+// Показ процесу формування та відправлення крок за кроком.
+static void printReport(const DeliveryReport& report)
+{
+    for (std::size_t i = 0; i < report.steps.size(); ++i) {
+        delayMs(350);
+        std::cout << "  [" << (i + 1) << "] " << report.steps[i] << '\n';
+        if (report.success && i + 1 == report.payloadAfterStep) {
+            delayMs(250);
+            printPayload(report.payload);
+        }
+    }
+    delayMs(300);
+    if (report.success)
+        std::cout << "  РЕЗУЛЬТАТ: відправлено успішно, ID повідомлення " << report.messageId << "\n";
+    else
+        std::cout << "  РЕЗУЛЬТАТ: не відправлено. " << report.error << "\n";
+}
+
+// Клієнтський код: працює з будь-яким творцем через базовий клас.
+static void notifyUser(const NotificationSender& sender,
+                       const Message& message,
+                       const std::string& recipient)
+{
+    const ChannelInfo info = sender.channelInfo();
+    std::cout << "\n=== Канал: " << info.name << " ===\n";
+    std::cout << "  Отримувач: " << recipient << "\n";
+    std::cout << "  Тема: " << message.title << "\n\n";
+    printReport(sender.send(message, recipient));
+}
+
+static std::string ask(const std::string& prompt, const std::string& defaultValue, bool& eof)
+{
+    std::cout << prompt << " [Enter = " << defaultValue << "]: " << std::flush;
+    const auto line = readLine();
+    if (!line) { eof = true; return defaultValue; }
+    return line->empty() ? defaultValue : *line;
+}
+
+static void runDemo()
+{
+    for (int choice = 1; choice <= 4; ++choice) {
+        const auto sender = createSender(choice);
+        notifyUser(*sender, kDefaultMessage, sender->channelInfo().recipientExample);
     }
 }
 
 int main(int argc, char* argv[])
 {
-#ifdef _WIN32
-    // Щоб українські літери коректно відображались у консолі Windows.
-    SetConsoleOutputCP(CP_UTF8);
-    SetConsoleCP(CP_UTF8);
-#endif
+    setupConsole();
 
-    std::cout << "Лабораторна робота: патерн \"Абстрактна фабрика\"\n"
-              << "Класи патерну знаходяться в окремій бібліотеці FurnitureLib (DLL)\n\n";
+    std::cout << "Лабораторна робота: патерн \"Фабричний метод\" (варіант 24)\n"
+              << "Класи патерну знаходяться в окремій бібліотеці NotificationLib (DLL)\n";
 
-    // Неінтерактивний режим: ClientApp.exe 1|2|3|4
-    if (argc > 1) {
-        if (!runChoice(std::atoi(argv[1]))) {
-            std::cout << "Невірний аргумент. Використання: ClientApp [1-4]\n";
-            return 1;
-        }
+    for (int i = 1; i < argc; ++i)
+        if (std::string(argv[i]) == "--no-delay") setDelaysEnabled(false);
+
+    if (argc > 1 && std::string(argv[1]) == "demo") {
+        runDemo();
         return 0;
     }
 
     while (true) {
-        std::cout << "Оберіть стиль меблів:\n"
-                  << "  1 - Вікторіанський\n"
-                  << "  2 - Модерн\n"
-                  << "  3 - Ар-деко\n"
-                  << "  4 - Показати всі\n"
+        std::cout << "\nОберіть спосіб надсилання повідомлення:\n"
+                  << "  1 - Електронний лист\n"
+                  << "  2 - SMS\n"
+                  << "  3 - Push-сповіщення\n"
+                  << "  4 - Повідомлення в месенджері\n"
+                  << "  5 - Відправити приклад усіма способами\n"
                   << "  0 - Вихід\n"
-                  << "> ";
+                  << "> " << std::flush;
 
-        int choice = -1;
-        if (!(std::cin >> choice)) {
-            if (std::cin.eof()) break;
-            std::cin.clear();
-            std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
-            std::cout << "Введіть число від 0 до 4.\n\n";
+        const auto line = readLine();
+        if (!line || *line == "0") break;
+
+        if (*line == "5") { runDemo(); continue; }
+
+        const int choice = (line->size() == 1) ? (*line)[0] - '0' : -1;
+        const auto sender = createSender(choice);
+        if (!sender) {
+            std::cout << "Немає такого пункту меню.\n";
             continue;
         }
 
-        if (choice == 0) break;
+        const ChannelInfo info = sender->channelInfo();
+        bool eof = false;
+        Message message = kDefaultMessage;
+        const std::string recipient =
+            ask("Отримувач (" + info.recipientHint + ")", info.recipientExample, eof);
+        message.title = ask("Тема", kDefaultMessage.title, eof);
+        message.text  = ask("Текст", kDefaultMessage.text, eof);
 
-        std::cout << '\n';
-        if (!runChoice(choice)) {
-            std::cout << "Немає такого пункту меню.\n\n";
-        }
+        notifyUser(*sender, message, recipient);
+        if (eof) break;
     }
 
     std::cout << "До побачення!\n";

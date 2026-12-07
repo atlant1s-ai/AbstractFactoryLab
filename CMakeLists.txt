@@ -1,14 +1,13 @@
 # Альтернативна збірка (CLion / VS Code / командний рядок).
-# У Visual Studio простіше відкрити AbstractFactoryLab.sln.
+# У Visual Studio простіше відкрити FactoryMethodLab.sln.
 cmake_minimum_required(VERSION 3.16)
-project(AbstractFactoryLab LANGUAGES CXX)
+project(FactoryMethodLab LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_VISIBILITY_PRESET hidden)
 set(CMAKE_VISIBILITY_INLINES_HIDDEN ON)
 
-# DLL і exe кладемо в одну папку, щоб програма знаходила бібліотеку.
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 
@@ -19,19 +18,20 @@ else()
 endif()
 
 # ---- Бібліотека з патерном (DLL / .so) ----
-add_library(FurnitureLib SHARED
-    FurnitureLib/src/dllmain.cpp
-    FurnitureLib/src/Victorian.cpp
-    FurnitureLib/src/Modern.cpp
-    FurnitureLib/src/ArtDeco.cpp
-    FurnitureLib/src/FactoryProvider.cpp
+add_library(NotificationLib SHARED
+    NotificationLib/dllmain.cpp
+    NotificationLib/NotificationSender.cpp
+    NotificationLib/EmailNotification.cpp
+    NotificationLib/SmsNotification.cpp
+    NotificationLib/PushNotification.cpp
+    NotificationLib/MessengerNotification.cpp
 )
-target_include_directories(FurnitureLib PUBLIC FurnitureLib/include)
-target_compile_definitions(FurnitureLib PRIVATE FURNITURELIB_EXPORTS)
+target_include_directories(NotificationLib PUBLIC NotificationLib)
+target_compile_definitions(NotificationLib PRIVATE NOTIFICATIONLIB_EXPORTS)
 
-# ---- Клієнтський консольний застосунок ----
-add_executable(ClientApp
-    ClientApp/main.cpp
-    ClientApp/FurnitureShop.cpp
+# ---- Консольний застосунок ----
+add_executable(NotificationApp
+    NotificationApp/main.cpp
+    NotificationApp/ConsoleIO.cpp
 )
-target_link_libraries(ClientApp PRIVATE FurnitureLib)
+target_link_libraries(NotificationApp PRIVATE NotificationLib)
